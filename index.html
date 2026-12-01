@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart & Safe with AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#1f2a44; --muted:#5b6785; --p1:#5b6cff; --no:#f04e3c; --ok:#22c58b; --gold:#ffc233; --r:22px; }
+  *{box-sizing:border-box}
+  html,body{margin:0;color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;font-size:18px;line-height:1.35}
+  body{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#8fd3ff 0%,#c9ecff 45%,#e9f7ff 100%);background-attachment:fixed}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:rgba(255,255,255,.92);position:sticky;top:0;z-index:6;box-shadow:0 2px 12px rgba(31,42,68,.08)}
+  .brand{font-weight:700;font-size:19px;cursor:pointer;white-space:nowrap}
+  .stats{display:flex;gap:6px;align-items:center;font-weight:600}
+  .pill{background:#eef2ff;border-radius:999px;padding:5px 11px;font-size:15px;white-space:nowrap}
+  main{flex:1;width:100%;max-width:780px;margin:0 auto;padding:16px 12px 30px}
+  .card{background:#fff;border-radius:var(--r);box-shadow:0 10px 30px rgba(31,42,68,.14);padding:20px}
+  h1{font-size:clamp(30px,7vw,48px);margin:0 0 4px;line-height:1.05}
+  h2{font-size:25px;margin:0 0 8px} h3{font-size:19px;margin:14px 0 4px} p{margin:8px 0}
+  .muted{color:var(--muted)} .center{text-align:center}
+  .btn{appearance:none;border:0;border-radius:16px;padding:13px 18px;font:inherit;font-weight:700;font-size:19px;cursor:pointer;color:#fff;background:var(--p1);box-shadow:0 6px 0 rgba(0,0,0,.18);width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;-webkit-tap-highlight-color:transparent}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .btn.ghost{background:#fff;color:var(--ink);border:3px solid #dfe5f5;box-shadow:none}
+  .btn.small{width:auto;padding:8px 12px;font-size:16px;margin:0}
+  .btn.ok{background:var(--ok)} .btn.no{background:var(--no)} .btn.gold{background:#f0a800}
+  .btn.choice{background:#fff;color:var(--ink);border:3px solid #dfe5f5;box-shadow:0 4px 0 #dfe5f5;justify-content:flex-start;text-align:left}
+  .btn.choice.right{border-color:var(--ok);background:#eafff6} .btn.choice.wrong{border-color:var(--no);background:#fff1ec}
+  .btn:disabled{cursor:default;opacity:.75}
+  .row{display:flex;gap:10px} .row .btn{flex:1}
+  .hidden{display:none !important}
+  /* characters + dialogue */
+  .talk{display:flex;gap:10px;align-items:flex-end;margin-top:6px}
+  .talk .who{flex:0 0 34%;max-width:210px;animation:bob 2.2s ease-in-out infinite}
+  .talk .who svg{width:100%;height:auto;display:block}
+  .talk .say{flex:1;background:#fff;border:4px solid var(--p1);border-radius:24px;padding:14px 16px;font-size:21px;font-weight:600;min-height:120px;position:relative;box-shadow:0 8px 20px rgba(31,42,68,.12)}
+  .talk .say::before{content:"";position:absolute;left:-18px;bottom:34px;border:10px solid transparent;border-right-color:var(--p1)}
+  .talk .say .nm{font-size:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--p1);display:block;margin-bottom:2px}
+  .talk.glitch .say{border-color:#7b3fe4} .talk.glitch .say::before{border-right-color:#7b3fe4} .talk.glitch .nm{color:#7b3fe4}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(0);opacity:0}}
+  @keyframes rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes spin{0%{transform:scale(.2) rotate(-180deg)}70%{transform:scale(1.15) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+  .shake{animation:shake .4s}
+  /* game hud */
+  .ghud{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px;gap:8px}
+  .ghud .hearts{font-size:24px;letter-spacing:2px;white-space:nowrap}
+  .tip{background:#fff8dc;border:2px dashed #f0c14b;border-radius:14px;padding:8px 12px;font-weight:600;font-size:17px;margin-bottom:8px}
+  .bar{height:14px;background:#e6eaf7;border-radius:999px;overflow:hidden;margin:6px 0}
+  .bar>div{height:100%;background:linear-gradient(90deg,var(--ok),var(--p1));width:0;transition:width .4s}
+  /* world map */
+  .world{position:relative;width:100%;padding-top:64%;min-height:330px;border-radius:var(--r);overflow:hidden;background:radial-gradient(circle at 20% 20%,#6fd0ff,#2f8fe0 70%,#1f6fc4);box-shadow:0 10px 30px rgba(31,42,68,.2)}
+  .world svg.path{position:absolute;inset:0;width:100%;height:100%}
+  .isl{position:absolute;transform:translate(-50%,-50%);width:17%;max-width:112px;min-width:62px;aspect-ratio:1;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;font-size:clamp(26px,6vw,44px);cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.2);-webkit-tap-highlight-color:transparent}
+  .isl.locked{filter:grayscale(1) brightness(.8);cursor:not-allowed}
+  .isl.next{animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 8px 0 rgba(0,0,0,.2),0 0 0 0 rgba(255,255,255,.9)}50%{box-shadow:0 8px 0 rgba(0,0,0,.2),0 0 0 14px rgba(255,255,255,0)}}
+  .isl .lbl{position:absolute;top:104%;left:50%;transform:translateX(-50%);background:rgba(18,38,63,.85);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .isl .st{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap}
+  .walker{position:absolute;width:13%;max-width:84px;min-width:46px;transform:translate(-50%,-100%);transition:left .8s ease-in-out,top .8s ease-in-out;z-index:3;pointer-events:none}
+  .walker svg{width:100%;height:auto;display:block;animation:bob 1s ease-in-out infinite}
+  .chips{display:flex;gap:8px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+  .chip{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:28px;background:#eef1fb;border:3px dashed #cfd6ee;filter:grayscale(1);opacity:.55}
+  .chip.on{filter:none;opacity:1;border:3px solid var(--gold);background:#fffbe8}
+  /* game 1: catch */
+  .arena{position:relative;height:440px;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#eaf1ff,#fff)}
+  .drop{position:absolute;width:47%;top:-110px;background:#fff;border:3px solid var(--p1);border-radius:18px;padding:10px 8px;font-weight:700;font-size:17px;text-align:center;cursor:pointer;animation:fall 7.5s linear forwards;box-shadow:0 4px 0 rgba(91,108,255,.3);-webkit-tap-highlight-color:transparent}
+  @keyframes fall{from{top:-110px}to{top:105%}}
+  .drop.hit{animation:pop .35s forwards;border-color:var(--ok);background:#eafff6}
+  .drop.bad{animation:shake .4s;border-color:var(--no);background:#fff1ec}
+  .arena .catcher{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:90px;opacity:.9;pointer-events:none}
+  /* card games */
+  .bigcard{background:linear-gradient(135deg,#eef1ff,#fff7ef);border-radius:20px;padding:22px 16px;text-align:center;font-size:25px;font-weight:700;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:fadein .3s}
+  .bigcard .e{font-size:50px;line-height:1}
+  .fb{border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:600;animation:fadein .3s}
+  .fb.ok{background:#eafff6;border:2px solid var(--ok)} .fb.no{background:#fff1ec;border:2px solid var(--no)} .fb.book{background:#fff8dc;border:2px solid #f0c14b}
+  /* game 4: poster */
+  .poster{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .part{border-radius:16px;padding:12px 8px;text-align:center;background:#f3f6ff;border:3px solid #dfe5f5;font-weight:700}
+  .part .e{font-size:34px} .part.cur{border-color:var(--p1);background:#fff;box-shadow:0 0 0 4px rgba(91,108,255,.2)}
+  .part .lab{display:inline-block;margin-top:4px;font-size:14px;padding:2px 10px;border-radius:999px;background:#fff;border:2px solid #dfe5f5}
+  .part .lab.set{background:#eafff6;border-color:var(--ok)}
+  .diary{background:#fffbe8;border:3px solid #f0c14b;border-radius:16px;padding:10px 12px;margin-bottom:6px}
+  .diary .drow{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600;flex-wrap:wrap}
+  .dwho{border-radius:999px;padding:2px 12px;color:#fff;font-weight:700;white-space:nowrap} .dwho.ai{background:#12263f} .dwho.me{background:#f0a800}
+  .whisper{margin:4px 0 8px;font-size:15.5px;color:#7b3fe4;font-weight:600;text-align:center}
+  /* game 5: whack */
+  .holes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hole{height:112px;border-radius:18px;background:#dfe7fb;position:relative;overflow:hidden;border-bottom:8px solid #c3cff0}
+  .mole{position:absolute;inset:6px 6px 0 6px;background:#fff;border:3px solid #7b3fe4;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:16.5px;padding:6px;cursor:pointer;animation:rise .35s ease-out;-webkit-tap-highlight-color:transparent}
+  .mole.zap{animation:pop .35s forwards;background:#eafff6;border-color:var(--ok)} .mole.oops{animation:shake .4s;background:#fff1ec;border-color:var(--no)}
+  /* boss */
+  .boss{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+  .boss .side{width:30%;max-width:150px} .boss .side svg{width:100%;height:auto;display:block}
+  .boss .mid{flex:1;text-align:center;font-size:34px}
+  .hp{height:18px;background:#e6eaf7;border-radius:999px;overflow:hidden;border:2px solid #7b3fe4}
+  .hp>div{height:100%;background:linear-gradient(90deg,#b96bff,#7b3fe4);transition:width .4s}
+  .cert{border:6px double var(--gold);border-radius:20px;padding:20px;text-align:center;background:#fffdf5}
+  .cert .title{font-size:30px;font-weight:700;color:var(--p1)}
+  input[type=text]{width:100%;font:inherit;font-size:22px;padding:13px;border-radius:16px;border:3px solid #dfe5f5;margin-top:8px}
+  video{width:100%;border-radius:18px;background:#12263f;display:block}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px} th,td{border-bottom:1px solid #e6eaf7;padding:7px 5px;text-align:left;vertical-align:top} th{background:#f3f6ff}
+  .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0} .tally div{background:#f3f6ff;border-radius:16px;padding:10px;text-align:center} .tally b{display:block;font-size:30px}
+  .tag{display:inline-block;background:#f3f6ff;border-radius:999px;padding:3px 11px;font-size:15px;margin:2px 4px 2px 0}
+  footer{text-align:center;color:var(--muted);font-size:14px;padding:10px} footer a{color:#2847c9}
+  canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+  .hero{display:flex;align-items:center;gap:10px;justify-content:center} .hero .c{width:38%;max-width:200px;animation:bob 2.2s ease-in-out infinite} .hero .g{width:22%;max-width:110px;animation:bob 1.6s ease-in-out infinite}
+  .hero svg{width:100%;height:auto;display:block}
+  main.wide{max-width:1100px}
+  .hlogo{height:38px;width:auto;vertical-align:middle;margin-right:6px}
+  .homelogo{width:72%;max-width:340px;height:auto;display:block;margin:0 auto 6px}
+  .certlogo{width:60%;max-width:260px;height:auto;display:block;margin:0 auto}
+  .slide{position:relative}
+  .lchip{align-self:flex-start;background:#fff;border-radius:16px;padding:8px 14px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.12)} .lchip img{height:clamp(44px,6vw,70px);width:auto;display:block}
+  .slogo{position:absolute;right:14px;bottom:12px;background:rgba(255,255,255,.92);border-radius:10px;padding:4px 8px} .slogo img{height:28px;width:auto;display:block}
+  .slide{border-radius:var(--r);box-shadow:0 10px 30px rgba(31,42,68,.18);padding:clamp(20px,4.5vw,56px);min-height:min(62vh,560px);display:flex;flex-direction:column;justify-content:center;font-size:clamp(17px,2.1vw,24px);animation:fadein .3s}
+  .slide.dark{color:#fff} .slide h1{font-size:clamp(34px,6vw,68px)} .slide h2{font-size:clamp(27px,4.2vw,48px);margin-bottom:12px}
+  .slide .kick{font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-size:.72em;opacity:.75;margin:0 0 6px}
+  .slide .lead{font-size:1.18em;max-width:34em} .slide .by{font-weight:600;opacity:.9}
+  .slide .emo{font-size:clamp(40px,6vw,64px);margin-top:10px} .slide ul{margin:6px 0 0;padding-left:1.1em;text-align:left}
+  .slide .s2{display:flex;align-items:center;gap:clamp(14px,3vw,40px)} .slide .art{flex:0 0 30%;max-width:260px;animation:bob 2.2s ease-in-out infinite} .slide .art.sm{max-width:120px;margin:0 auto;animation:none} .slide .art svg{width:100%;height:auto;display:block}
+  .slide .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px} .slide .box{background:rgba(255,255,255,.85);border-radius:18px;padding:16px;text-align:center;box-shadow:0 4px 14px rgba(31,42,68,.08)}
+  .slide .rules{display:grid;gap:10px} .slide .rule{color:#fff;border-radius:16px;padding:10px 18px;display:flex;align-items:center;gap:14px;font-size:1.15em} .slide .rule span{font-size:1.4em}
+  .slide .val{margin:8px 0;font-weight:600} .slide .val span{font-weight:400;color:var(--muted)}
+  .tally.big b{font-size:clamp(40px,7vw,72px)}
+  .dnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px} .dots{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;flex:1}
+  .dots i{width:12px;height:12px;border-radius:50%;background:#fff;opacity:.6;cursor:pointer} .dots i.on{background:var(--p1);opacity:1;transform:scale(1.25)}
+  @media (max-width:560px){ .slide .cols{grid-template-columns:1fr} .slide .s2{flex-direction:column;text-align:center} .slide .art{max-width:150px} }
+  @media (max-width:520px){ .bt{display:none} }
+  @media (prefers-reduced-motion:reduce){ .talk .who,.walker svg,.hero .c,.hero .g,.isl.next{animation:none} }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<header>
+  <div class="brand" onclick="go('home')"><img id="hdrLogo" src="" alt="Fikr AI Learning Forum" class="hlogo"> <span class="bt">Smart & Safe with AI</span></div>
+  <div class="stats">
+    <span class="pill" id="hudName">👋</span>
+    <span class="pill">⭐ <span id="hudScore">0</span></span>
+    <button class="btn small ghost" id="muteBtn" onclick="toggleSound()" aria-label="Sound">🔊</button>
+  </div>
+</header>
+<main id="app"></main>
+<footer>
+  <a href="#" onclick="go('about',0);return false;">Project presentation</a> ·
+  <a href="#" onclick="go('log');return false;">My AI log</a> ·
+  <a href="#" onclick="go('teacher');return false;">Class test</a>
+</footer>
+
+<script>
+const LOGO="data:image/png;base64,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";
+document.getElementById("hdrLogo").src=LOGO;
+/* =====================================================================
+   EDIT ME — every word a player or a judge reads is in this block.
+   Rewrite the sentences in YOUR OWN WORDS. Keep them short and true.
+   ===================================================================== */
+const CONFIG = {
+  heroName: "Roufaydah",        // first name only — no last name, no photo
+  grade: "Grade 5",
+  school: "Dar Al-Fikr Schools",
+  audience: "Grade 3 students",
+  forum: "Fikr Forum 2026 · Innovator 1",
+  sdg: "SDG 4 — Quality Education",
+  sdgWhy: "It helps kids learn the right way with AI, so they really understand their lessons.",
+  values: [
+    { quote: "Harnessing technology for the greater human good.", how: "My game uses AI to help kids, not to replace their thinking." },
+    { quote: "Prioritizing lifelong learning over traditional education.", how: "The rules teach kids how to keep learning with new tools." }
+  ],
+  whyIMadeIt: "I saw my friends ask AI for homework answers and copy them. They did not learn anything. So I made a video and a game that teach younger kids how to use AI the smart way.",
+  whatILearned: "AI is a helper, not a replacement. Next time I would test with two classes and add a rule about screen time.",
+  aiTools: "Claude",
+  aiDid: ["Wrote the code for the game","Drew Pixel and Glitch","Made the video and the AI voice"],
+  iDid: ["Had the idea and chose the 5 rules","Wrote and checked the words","Tested it with a real class"],
+  testNote: "I will test it with a Grade 3 class: quiz, video, game, then the same quiz again. The numbers will show here.",
+  aiLog: [
+    { date: "15 Nov", tool: "Paper + pencil (no AI)", asked: "—", got: "—", changed: "I wrote my five rules and my plan by hand first", checked: "My mentor teacher read it" },
+    { date: "16 Nov", tool: "Claude", asked: "Turn my five rules into a story game with a robot character, mini-games and a boss", got: "The code for this website and the two characters", changed: "I rewrote the story, the game words and the quiz in my own words", checked: "I played every island to make sure the right answers match my rules" },
+    { date: "16 Nov", tool: "Claude", asked: "Make a short video that teaches my five rules to Grade 3", got: "The video with an AI voice and pictures", changed: "I checked every sentence and asked for simpler words", checked: "I asked my teacher if the spider fact is true" }
+  ],
+  // The story before the game starts.
+  story: [
+    { who:"pixel",  text:"Hi {name}! I'm Pixel. I'm an AI helper at your school." },
+    { who:"glitch", text:"Hee hee! I'm Glitch. I took Pixel's 5 Power Chips!" },
+    { who:"pixel",  text:"Oh no! Without my chips, I give bad help. I copy. I make mistakes. I tell secrets!" },
+    { who:"glitch", text:"I hid the chips on 5 islands. You will never get them back!" },
+    { who:"pixel",  text:"{name}, will you help me? Win each chip back. Then we stop Glitch together!" }
+  ],
+  // Five islands = five rules. Each island is a different mini-game.
+  islands: [
+    { emoji:"📚", color:"#5b6cff", name:"Learn Island", rule:"Rule 1: Learn, don't copy",
+      lesson:"Ask AI to explain. Then try it yourself. Don't ask AI to do your work.",
+      intro:[ {who:"glitch",text:"I filled the sky with COPY questions. Catch those and your brain goes to sleep!"},
+              {who:"pixel", text:"Tap the SMART questions that help you learn. Don't tap the copy ones!"} ],
+      tip:"Tap the questions that help you LEARN. Catch 6!",
+      good:["Explain this to me","Give me an example","Quiz me, please!","Give me a hint","Help me understand","Check my answer"],
+      bad:["Do my homework","Write it for me","Give me all the answers","Do it, I will copy"] },
+    { emoji:"🔍", color:"#17a877", name:"Check Island", rule:"Rule 2: Check it",
+      lesson:"AI can be wrong and still sound sure. Check with a book, a teacher, or a parent.",
+      intro:[ {who:"glitch",text:"I mixed FAKE facts into Pixel's head. Don't check. Just guess!"},
+              {who:"pixel", text:"Be a detective! Tap 🔍 to check the book before you answer."} ],
+      tip:"Tap 🔍 Check the book first. Then choose True or Not true.",
+      facts:[ {t:"Spiders are insects.", ok:false, book:"Insects have 6 legs. Spiders have 8 legs. So spiders are not insects."},
+              {t:"The Sun is a star.", ok:true,  book:"The Sun is a star. It is the star closest to Earth."},
+              {t:"Whales are fish.", ok:false, book:"Whales are mammals. They breathe air, like us."},
+              {t:"Penguins are birds.", ok:true, book:"Penguins are birds. They cannot fly, but they swim very well."},
+              {t:"Bats are birds.", ok:false, book:"Bats are mammals. They have fur, not feathers."} ] },
+    { emoji:"🔒", color:"#9a55e8", name:"Privacy Island", rule:"Rule 3: Stay private",
+      lesson:"Never give AI your full name, school, home, phone number, password or photos.",
+      intro:[ {who:"glitch",text:"Tell me your name. Tell me your address. I only want to help... hee hee!"},
+              {who:"pixel", text:"Don't! Lock the secret things in the vault. Share only the safe things."} ],
+      tip:"Is it a SECRET? Lock it. Is it SAFE? Share it.",
+      items:[ {e:"🪪",t:"My full name",secret:true},{e:"🏠",t:"My home address",secret:true},{e:"📱",t:"My phone number",secret:true},
+              {e:"🏫",t:"My school's name",secret:true},{e:"📷",t:"A photo of me",secret:true},{e:"🔑",t:"My password",secret:true},
+              {e:"🎨",t:"My favourite colour",secret:false},{e:"🐼",t:"My favourite animal",secret:false},{e:"🎭",t:"My nickname",secret:false} ] },
+    { emoji:"💬", color:"#f2643f", name:"Honesty Island", rule:"Rule 4: Be honest",
+      lesson:"If AI helped you, say it. Say which part AI did and which part you did.",
+      intro:[ {who:"pixel", text:"You made a poster about the sea. AI made the fish picture and gave the title idea. YOU wrote the words and chose the colours."},
+              {who:"glitch",text:"Psst... just say you did ALL of it. Nobody will know!"},
+              {who:"pixel", text:"Don't listen! Put the honest label on each part of the poster."} ],
+      tip:"Read your work diary. Then stick the honest label on each part.",
+      parts:[ {e:"🐠",t:"Fish picture",ai:true},{e:"✍️",t:"The words",ai:false},{e:"🎨",t:"The colours",ai:false},{e:"💡",t:"Title idea",ai:true} ],
+      ask:"Your teacher asks: “How did you make this poster?”",
+      answers:[ {t:"I did it all by myself.",ok:false,why:"That is not true. AI made the picture."},
+                {t:"AI helped with the picture and the title. I wrote the words and chose the colours.",ok:true,why:"Yes! Honest and clear."},
+                {t:"I don't want to say.",ok:false,why:"Hiding it is not honest. Just say what AI did."} ] },
+    { emoji:"💛", color:"#e39b00", name:"Kindness Island", rule:"Rule 5: Be kind",
+      lesson:"Never use AI to make fun of people or to copy their work. Use AI to do good things.",
+      intro:[ {who:"glitch",text:"I have so many MEAN ideas for AI! They pop up everywhere!"},
+              {who:"pixel", text:"Zap the mean ideas! But don't touch the kind ones."} ],
+      tip:"Tap the UNKIND ideas to zap them. Zap 5!",
+      unkind:["Make a mean picture of a friend","Copy a friend's story","Write a rude joke about him","Make a fake photo of her","Laugh at a classmate"],
+      kind:["Make a thank-you card","Write a poem for Mum","Help a friend learn","Draw a happy picture","Say well done to a friend"] }
+  ],
+  // The last fight. Is the idea SMART or NOT SMART?
+  boss: [ {t:"AI is always right.",smart:false},{t:"I ask AI to explain. Then I try by myself.",smart:true},
+          {t:"I tell AI my home address.",smart:false},{t:"I check AI's answer with my teacher.",smart:true},
+          {t:"I say when AI helped me.",smart:true},{t:"I use AI to make fun of a classmate.",smart:false},
+          {t:"I copy AI's answer into my homework.",smart:false},{t:"I use a nickname, not my real name.",smart:true} ],
+  // Class test quiz (the same 5 questions before and after).
+  quiz: [
+    { q:"Your homework is hard. What is the smart way to use AI?", a:["Ask it for the answers and copy them","Ask it to explain and give an example","Don't do the homework"], ok:1 },
+    { q:"AI tells you a fact that sounds right. What do you do?", a:["Believe it — AI is always right","Check it with a book, teacher or parent","Tell everyone at school"], ok:1 },
+    { q:"AI asks for your name and school to 'help better'. You...", a:["Type it in","Type only your name","Never type it — keep it private"], ok:2 },
+    { q:"You used AI to help with a poster. Your teacher asks how you made it. You...", a:["Say you did it all alone","Say which part AI helped with","Say nothing"], ok:1 },
+    { q:"A friend wants to use AI to make a funny picture of a classmate. You say...", a:["Great idea","No, that's not kind","Only if it's really funny"], ok:1 }
+  ],
+  passMark: 4
+};
+/* ===================== end of EDIT ME block ===================== */
+
+/* ---------- characters (drawn in code) ---------- */
+function pixelSVG(mouth=0, mood="happy", wave=false){
+  const eyes = mood==="oops"
+    ? '<circle cx="112" cy="112" r="24" fill="#fff"/><circle cx="188" cy="112" r="24" fill="#fff"/><circle cx="112" cy="116" r="9" fill="#12263f"/><circle cx="188" cy="116" r="9" fill="#12263f"/>'
+    : '<circle cx="112" cy="112" r="21" fill="#7df9ff"/><circle cx="188" cy="112" r="21" fill="#7df9ff"/><circle cx="119" cy="105" r="7" fill="#fff"/><circle cx="195" cy="105" r="7" fill="#fff"/>';
+  const m = mood==="oops" ? `<ellipse cx="150" cy="154" rx="13" ry="${8+4*mouth}" fill="#ff7a8a"/>`
+    : mouth===0 ? '<path d="M126 146 Q150 168 174 146" stroke="#7df9ff" stroke-width="8" fill="none" stroke-linecap="round"/>'
+    : `<path d="M124 144 Q150 ${160+12*mouth} 176 144 Z" fill="#ff7a8a" stroke="#7df9ff" stroke-width="5" stroke-linejoin="round"/>`;
+  const rarm = wave ? '<path d="M214 240 L262 186" stroke="#2fb3a6" stroke-width="20" stroke-linecap="round"/><circle cx="266" cy="180" r="17" fill="#ffd166"/>'
+                    : '<path d="M214 240 L252 282" stroke="#2fb3a6" stroke-width="20" stroke-linecap="round"/><circle cx="256" cy="288" r="17" fill="#ffd166"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" role="img" aria-label="Pixel the robot">
+<ellipse cx="150" cy="346" rx="92" ry="10" fill="#000" opacity=".12"/>
+<path d="M150 44 L150 16" stroke="#2c9c92" stroke-width="8" stroke-linecap="round"/><circle cx="150" cy="13" r="12" fill="#ffd166"/>
+<rect x="20" y="98" width="24" height="46" rx="10" fill="#2c9c92"/><rect x="256" y="98" width="24" height="46" rx="10" fill="#2c9c92"/>
+<path d="M86 240 L48 282" stroke="#2fb3a6" stroke-width="20" stroke-linecap="round"/><circle cx="44" cy="288" r="17" fill="#ffd166"/>${rarm}
+<rect x="112" y="300" width="28" height="34" rx="10" fill="#2c9c92"/><rect x="160" y="300" width="28" height="34" rx="10" fill="#2c9c92"/>
+<ellipse cx="122" cy="338" rx="26" ry="11" fill="#12263f"/><ellipse cx="178" cy="338" rx="26" ry="11" fill="#12263f"/>
+<rect x="84" y="206" width="132" height="104" rx="32" fill="#4fd1c5" stroke="#2c9c92" stroke-width="6"/>
+<path d="M150 236 l8 16 18 3 -13 12 3 18 -16 -9 -16 9 3 -18 -13 -12 18 -3z" fill="#ffd166"/>
+<rect x="38" y="40" width="224" height="164" rx="52" fill="#4fd1c5" stroke="#2c9c92" stroke-width="6"/>
+<rect x="60" y="62" width="180" height="120" rx="36" fill="#12263f"/>
+<circle cx="84" cy="146" r="9" fill="#ff9eb5" opacity=".7"/><circle cx="216" cy="146" r="9" fill="#ff9eb5" opacity=".7"/>${eyes}${m}</svg>`;
+}
+function glitchSVG(mood="bad"){
+  const nice = mood==="nice", hurt = mood==="hurt";
+  const body = nice ? "#b9a2ff" : "#7b3fe4";
+  const brows = nice ? "" : '<path d="M90 96 L140 114 M210 96 L160 114" stroke="#2a0f66" stroke-width="10" stroke-linecap="round"/>';
+  const pup = hurt ? '<path d="M106 120 l24 22 m0 -22 l-24 22 M170 120 l24 22 m0 -22 l-24 22" stroke="#2a0f66" stroke-width="7" stroke-linecap="round"/>'
+                   : `<circle cx="${nice?118:124}" cy="134" r="10" fill="${nice?"#2a0f66":"#12a150"}"/><circle cx="${nice?182:176}" cy="134" r="10" fill="${nice?"#2a0f66":"#12a150"}"/>`;
+  const mouth = nice ? '<path d="M116 182 Q150 212 184 182" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>'
+              : hurt ? '<ellipse cx="150" cy="192" rx="16" ry="12" fill="#fff"/>'
+              : '<path d="M104 182 L120 198 L135 182 L150 198 L165 182 L180 198 L196 182" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="Glitch the bug">
+<ellipse cx="150" cy="284" rx="80" ry="9" fill="#000" opacity=".12"/>
+<rect x="18" y="40" width="16" height="16" fill="${body}" opacity=".7"/><rect x="262" y="60" width="12" height="12" fill="${body}" opacity=".6"/><rect x="250" y="226" width="16" height="16" fill="${body}" opacity=".7"/><rect x="30" y="236" width="11" height="11" fill="${body}" opacity=".6"/>
+<polygon points="150,22 185,62 235,42 230,96 280,121 240,156 270,206 215,206 200,264 150,232 100,264 85,206 30,206 60,156 20,121 70,96 65,42 115,62" fill="${body}" stroke="#4c1fa8" stroke-width="7" stroke-linejoin="round"/>
+<ellipse cx="118" cy="131" rx="23" ry="25" fill="#fff"/><ellipse cx="182" cy="131" rx="23" ry="25" fill="#fff"/>${pup}${brows}${mouth}</svg>`;
+}
+
+/* ---------- state + helpers ---------- */
+let S = { name:"", score:0, done:[], stars:{}, pos:-1, mode:"play", pre:null, post:null, sound:true, boss:false };
+let G = {};           // current mini-game state
+let Q = {};           // quiz state
+let timers = [];
+const app = document.getElementById("app");
+const el = id => document.getElementById(id);
+function later(fn,ms){ const id=setTimeout(fn,ms); timers.push(id); return id; }
+function every(fn,ms){ const id=setInterval(fn,ms); timers.push(id); return id; }
+function cleanup(){ timers.forEach(id=>{clearTimeout(id);clearInterval(id);}); timers=[]; }
+function show(h){ cleanup(); onSlides=false; document.querySelector("main").classList.remove("wide"); app.innerHTML=h; window.scrollTo(0,0); hud(); }
+function hud(){ el("hudScore").textContent=S.score; el("hudName").textContent=S.name?"👋 "+S.name:"👋"; el("muteBtn").textContent=S.sound?"🔊":"🔇"; }
+function toggleSound(){ S.sound=!S.sound; hud(); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+function hearts(n){ return "❤️".repeat(Math.max(0,n))+"🤍".repeat(Math.max(0,3-n)); }
+function rank(){ const n=S.done.length; return S.boss?"AI Hero ⭐":n>=4?"AI Guardian":n>=2?"AI Helper":"AI Explorer"; }
+function beep(kind){
+  if(!S.sound) return;
+  try{ const C=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    const notes = kind==="ok"?[523,659,784]:kind==="win"?[523,659,784,1047]:kind==="tap"?[660]:[220,180];
+    notes.forEach((f,i)=>{ const o=C.createOscillator(),g=C.createGain(); o.type="triangle"; o.frequency.value=f; const t=C.currentTime+i*0.11;
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.22,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+      o.connect(g).connect(C.destination); o.start(t); o.stop(t+0.2); }); }catch(e){}
+}
+function go(screen,arg){ ({home,name:nameScreen,learn,map,boss:bossIntro,result,about,log,teacher,teacherResults,quiz:quizScreen})[screen](arg); }
+
+/* ---------- dialogue (the story engine) ---------- */
+function dialogue(lines, done, btn){
+  let i=0;
+  const step=()=>{
+    if(i>=lines.length) return done();
+    const L=lines[i], g=L.who==="glitch", text=L.text.replace(/\{name\}/g,S.name||"friend");
+    show(`<div class="talk ${g?"glitch":""}">
+      <div class="who" id="who">${g?glitchSVG():pixelSVG(0,L.mood||"happy",i===0&&!g)}</div>
+      <div class="say" id="say"><span class="nm">${g?"Glitch":"Pixel"}</span><span id="txt"></span></div></div>
+      <button class="btn ${g?"":""}" id="nx">${i===lines.length-1?(btn||"Let's go! ▶"):"Next ▶"}</button>
+      <p class="center muted" style="font-size:14px">${i+1} / ${lines.length}</p>`);
+    let k=0, fin=false; const txt=el("txt");
+    const finish=()=>{ fin=true; txt.textContent=text; if(!g) el("who").innerHTML=pixelSVG(0,L.mood||"happy",false); };
+    every(()=>{ if(fin) return; k+=2; txt.textContent=text.slice(0,k);
+      if(!g) el("who").innerHTML=pixelSVG((k/4|0)%3,L.mood||"happy",false);
+      if(k>=text.length) finish(); },45);
+    el("say").onclick=finish;
+    el("nx").onclick=()=>{ beep("tap"); if(!fin){ finish(); return; } i++; step(); };
+  };
+  step();
+}
+
+/* ---------- start screens ---------- */
+function home(){
+  show(`<div class="card center">
+    <img src="${LOGO}" alt="Fikr AI Learning Forum" class="homelogo">
+    <div class="hero"><div class="c">${pixelSVG(1,"happy",true)}</div><div class="g">${glitchSVG()}</div></div>
+    <h1>Smart & Safe with AI</h1>
+    <p class="muted">A learning adventure for ${esc(CONFIG.audience)} · made by ${esc(CONFIG.heroName)}, ${esc(CONFIG.grade)}</p>
+    <p><b>Glitch stole Pixel's 5 Power Chips!</b><br>Watch, learn, and win them back on 5 islands.</p>
+    <button class="btn" onclick="S.mode='play';go('name')">▶️ Start the adventure</button>
+    <button class="btn ghost" onclick="go('about',0)">📽️ Project presentation</button>
+    <p class="muted" style="font-size:14px;margin-top:12px">${esc(CONFIG.forum)} · ${esc(CONFIG.sdg)}</p></div>`);
+}
+function randomNick(){ const a=["Rocket","Happy","Brave","Clever","Shiny","Turbo","Cosmic","Jolly"],b=["Panda","Falcon","Dolphin","Tiger","Comet","Lion","Otter","Fox"]; return a[Math.random()*a.length|0]+b[Math.random()*b.length|0]; }
+function nameScreen(){
+  show(`<div class="talk"><div class="who">${pixelSVG(1,"happy",true)}</div>
+    <div class="say"><span class="nm">Pixel</span>Pick a fun <b>nickname</b>. Not your real name! We keep real names private.</div></div>
+    <div class="card" style="margin-top:12px">
+    <input type="text" id="nick" maxlength="14" placeholder="e.g. RocketPanda" autocomplete="off" aria-label="Nickname">
+    <div class="row"><button class="btn ghost" onclick="el('nick').value=randomNick()">🎲 Random</button><button class="btn" onclick="setName()">OK ▶</button></div></div>`);
+  el("nick").addEventListener("keydown",e=>{ if(e.key==="Enter") setName(); });
+}
+function setName(){
+  S.name=(el("nick").value.trim()||randomNick()).slice(0,14);
+  Object.assign(S,{score:0,done:[],stars:{},pos:-1,boss:false,pre:null,post:null});
+  if(S.mode==="test") startQuiz("pre"); else go("learn");
+}
+
+/* ---------- phase 1: AI Learning Phase (video) ---------- */
+function learn(){
+  show(`<div class="card">
+    <p class="muted" style="margin:0;font-weight:700;display:flex;justify-content:space-between;align-items:center">PART 1 OF 2 <img src="${LOGO}" alt="Fikr AI Learning Forum" style="height:36px"></p>
+    <h2>🎬 AI Learning Phase</h2>
+    <p>Watch Pixel teach the <b>5 rules</b>. You will need them in the game!</p>
+    <video id="vid" src="lesson.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video>
+    <button class="btn ghost" id="vgo" onclick="startStory()">I watched it. Skip ▶</button></div>`);
+  el("vid").addEventListener("ended",()=>{ const b=el("vgo"); b.className="btn ok"; b.textContent="🎮 Part 2: Play the game ▶"; beep("ok"); });
+}
+function startStory(){ dialogue(CONFIG.story, ()=>go("map"), "I will help! ▶"); }
+
+/* ---------- world map ---------- */
+const SPOTS=[[17,66],[33,30],[50,66],[67,30],[83,66]], CASTLE=[83,18], START=[6,95];
+function map(){
+  const n=CONFIG.islands.length, all=S.done.length===n;
+  const nextI = CONFIG.islands.findIndex((_,i)=>!S.done.includes(i));
+  const pts=SPOTS.concat([CASTLE]).map(p=>p.join(",")).join(" ");
+  const isl=CONFIG.islands.map((L,i)=>{ const open=i===0||S.done.includes(i-1), done=S.done.includes(i);
+    return `<div class="isl ${open?"":"locked"} ${i===nextI?"next":""}" style="left:${SPOTS[i][0]}%;top:${SPOTS[i][1]}%;background:${L.color}" onclick="${open?`travel(${i})`:"beep('no')"}" role="button" aria-label="${esc(L.name)}">
+      ${open?L.emoji:"🔒"}${done?`<span class="st">${"⭐".repeat(S.stars[i]||1)}</span>`:""}<span class="lbl">${esc(L.name)}</span></div>`; }).join("");
+  const wp = S.pos<0 ? START : S.pos>=n ? CASTLE : SPOTS[S.pos];
+  show(`<div class="ghud"><span>🗺️ ${esc(rank())}</span><span>Chips: ${S.done.length} / ${n}</span></div>
+    <div class="world">
+      <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${START.join(",")} ${pts}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2.5 2.5" opacity=".8" vector-effect="non-scaling-stroke" style="stroke-width:4px"/></svg>
+      ${isl}
+      <div class="isl ${all?"next":"locked"}" style="left:${CASTLE[0]}%;top:${CASTLE[1]}%;background:#3b1a80" onclick="${all?"travel(5)":"beep('no')"}" role="button" aria-label="Glitch's castle">${all?"👾":"🏰"}<span class="lbl" style="top:auto;bottom:104%">Glitch's Castle</span></div>
+      <div class="walker" id="walker" style="left:${wp[0]}%;top:${wp[1]}%">${pixelSVG(0,"happy",false)}</div>
+    </div>
+    <div class="chips">${CONFIG.islands.map((L,i)=>`<div class="chip ${S.done.includes(i)?"on":""}" title="${esc(L.rule)}">${L.emoji}</div>`).join("")}</div>
+    <p class="center" style="font-weight:600">${all?"All 5 chips are back! Go to Glitch's Castle! 👾":"Tap the glowing island to help Pixel."}</p>`);
+}
+function travel(i){
+  const p = i>=CONFIG.islands.length?CASTLE:SPOTS[i], w=el("walker"); beep("tap");
+  w.style.left=p[0]+"%"; w.style.top=p[1]+"%"; S.pos=i;
+  later(()=>{ i>=CONFIG.islands.length ? bossIntro() : islandIntro(i); }, 900);
+}
+function islandIntro(i){ const L=CONFIG.islands[i]; dialogue(L.intro, ()=>startGame(i), "Play ▶"); }
+
+/* ---------- shared mini-game frame ---------- */
+const GAMES=[gameCatch,gameFacts,gameVault,gameHonest,gameWhack];
+function startGame(i){ G={i,hearts:3,n:0,bonus:0}; GAMES[i](); }
+function frame(inner){ const L=CONFIG.islands[G.i];
+  show(`<div class="card"><div class="ghud"><span>${L.emoji} ${esc(L.name)}</span><span class="hearts" id="hearts">${hearts(G.hearts)}</span></div>
+    <div class="tip">👉 ${esc(L.tip)}</div><div class="bar"><div id="prog"></div></div>${inner}</div>`); }
+function prog(x,of){ const p=el("prog"); if(p) p.style.width=Math.min(100,x/of*100)+"%"; }
+function hurt(node){ G.hearts--; beep("no"); const h=el("hearts"); if(h){ h.textContent=hearts(G.hearts); h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake"); }
+  if(G.hearts<=0){ later(()=>loseGame(),700); return true; } return false; }
+function loseGame(){ const i=G.i;
+  dialogue([{who:"glitch",text:"Ha ha! No hearts left. The chip is still mine!"},{who:"pixel",text:"Don't give up, {name}! Remember the rule and try again.",mood:"oops"}], ()=>startGame(i), "Try again 🔁"); }
+function winGame(){ const i=G.i, L=CONFIG.islands[i], stars=Math.max(1,G.hearts), pts=50+stars*25+G.bonus;
+  const first=!S.done.includes(i); if(first){ S.done.push(i); S.score+=pts; } S.stars[i]=Math.max(S.stars[i]||0,stars);
+  beep("win"); confetti(160);
+  show(`<div class="card center"><div style="font-size:84px;animation:spin .7s">${L.emoji}</div>
+    <h2>Power Chip ${i+1} is back!</h2><p style="font-size:30px;margin:0">${"⭐".repeat(stars)}</p>
+    <p class="muted">${first?"+"+pts+" points":"Stars updated"}</p>
+    <div class="fb ok" style="text-align:left"><b>${esc(L.rule)}</b><br>${esc(L.lesson)}</div>
+    <div class="talk" style="text-align:left"><div class="who" style="flex-basis:26%">${pixelSVG(1,"happy",true)}</div><div class="say" style="min-height:0"><span class="nm">Pixel</span>Thank you, ${esc(S.name)}! I remember this rule now.</div></div>
+    <button class="btn" onclick="go('map')">Back to the map ▶</button></div>`); }
+
+/* ---------- game 1: catch the smart questions ---------- */
+function gameCatch(){ const L=CONFIG.islands[0], need=6; let lane=0, lastGood=false;
+  frame(`<div class="arena" id="arena"><div class="catcher">${pixelSVG(1,"happy",false)}</div></div><p class="center muted" id="cnt">Caught: 0 / ${need}</p>`);
+  const spawn=()=>{ if(G.hearts<=0||G.n>=need) return; const a=el("arena"); if(!a) return;
+    const good = lastGood ? Math.random()<0.4 : Math.random()<0.7; lastGood=good;
+    const list=good?L.good:L.bad, d=document.createElement("div"); d.className="drop"; d.textContent=list[Math.random()*list.length|0];
+    d.style.left=(lane?51:2)+"%"; lane=1-lane;
+    d.onclick=()=>{ if(d.dataset.used) return; d.dataset.used=1;
+      d.style.top=d.offsetTop+"px";
+      if(good){ G.n++; beep("ok"); d.classList.add("hit"); el("cnt").textContent=`Caught: ${G.n} / ${need}`; prog(G.n,need); if(G.n>=need) later(winGame,500); }
+      else { d.classList.add("bad"); d.textContent="❌ That is copying!"; hurt(); }
+      later(()=>d.remove(),450); };
+    d.addEventListener("animationend",e=>{ if(e.animationName==="fall") d.remove(); });
+    a.appendChild(d); };
+  spawn(); every(spawn,1900);
+}
+
+/* ---------- game 2: fact detective ---------- */
+function gameFacts(){ G.list=shuffle(CONFIG.islands[1].facts); G.checks=0; factCard(); }
+function factCard(){ const f=G.list[G.n], tot=G.list.length; G.checked=false;
+  frame(`<p class="muted center" style="margin:0">Pixel says... (${G.n+1} / ${tot})</p>
+    <div class="bigcard"><span class="e">🤖💭</span>“${esc(f.t)}”</div>
+    <button class="btn gold" id="chk">🔍 Check the book</button><div id="book"></div>
+    <div class="row"><button class="btn ok" id="bt">✅ True</button><button class="btn no" id="bf">❌ Not true</button></div><div id="fb"></div>`);
+  prog(G.n,tot);
+  el("chk").onclick=()=>{ if(G.checked) return; G.checked=true; G.checks++; G.bonus+=10; beep("tap"); el("book").innerHTML=`<div class="fb book">📖 The book says: ${esc(f.book)}</div>`; el("chk").disabled=true; };
+  const ans=v=>{ el("bt").disabled=el("bf").disabled=el("chk").disabled=true; const ok=v===f.ok; let dead=false;
+    if(ok) beep("ok"); else dead=hurt();
+    el("fb").innerHTML=`<div class="fb ${ok?"ok":"no"}">${ok?"✅ Correct!":"❌ Oops!"} ${esc(f.book)} ${G.checked?"<br>🕵️ You checked first. +10 detective points!":"<br>Next time, check the book first!"}</div>${dead?"":`<button class="btn" id="nx">Next ▶</button>`}`;
+    if(!dead) el("nx").onclick=()=>{ G.n++; prog(G.n,tot); G.n>=tot?winGame():factCard(); }; };
+  el("bt").onclick=()=>ans(true); el("bf").onclick=()=>ans(false);
+}
+
+/* ---------- game 3: lock the vault ---------- */
+function gameVault(){ G.list=shuffle(CONFIG.islands[2].items).slice(0,8); vaultCard(); }
+function vaultCard(){ const it=G.list[G.n], tot=G.list.length;
+  frame(`<p class="muted center" style="margin:0">Glitch asks for... (${G.n+1} / ${tot})</p>
+    <div class="bigcard" id="bc"><span class="e">${it.e}</span>${esc(it.t)}</div>
+    <div class="row"><button class="btn" style="background:#9a55e8" id="bs">🔒 Secret!<br>Lock it</button><button class="btn ok" id="bo">👍 Safe<br>to share</button></div><div id="fb"></div>`);
+  prog(G.n,tot);
+  const ans=v=>{ el("bs").disabled=el("bo").disabled=true; const ok=v===it.secret; let dead=false;
+    if(ok) beep("ok"); else { el("bc").classList.add("shake"); dead=hurt(); }
+    el("fb").innerHTML=`<div class="fb ${ok?"ok":"no"}">${ok?"✅ Yes!":"❌ Careful!"} ${it.secret?`“${esc(it.t)}” is private. Keep it locked. 🔒`:`“${esc(it.t)}” is safe to share. It can't be used to find you.`}</div>`;
+    if(!dead) later(()=>{ G.n++; G.n>=tot?winGame():vaultCard(); }, ok?1100:2200); };
+  el("bs").onclick=()=>ans(true); el("bo").onclick=()=>ans(false);
+}
+
+/* ---------- game 4: the honest poster ---------- */
+function diary(){ const P=CONFIG.islands[3].parts, f=v=>P.filter(p=>p.ai===v).map(p=>p.e+" "+esc(p.t)).join(" &nbsp;·&nbsp; ");
+  return `<div class="diary"><b>📒 My work diary</b><div class="drow"><span class="dwho ai">🤖 AI made</span><span>${f(true)}</span></div><div class="drow"><span class="dwho me">🙋 I made</span><span>${f(false)}</span></div></div>
+    <p class="whisper">😈 Glitch whispers: “Just say YOU did it all!”</p>`; }
+function gameHonest(){ G.labels=[]; honestCard(); }
+function honestCard(){ const L=CONFIG.islands[3], P=L.parts, tot=P.length+1;
+  if(G.n>=P.length) return honestAsk();
+  frame(`${diary()}<p class="center" style="margin:0;font-weight:600">My sea poster 🌊 — stick a label on each part</p>
+    <div class="poster">${P.map((p,k)=>`<div class="part ${k===G.n?"cur":""}"><div class="e">${p.e}</div>${esc(p.t)}<br><span class="lab ${G.labels[k]?"set":""}">${G.labels[k]||"?"}</span></div>`).join("")}</div>
+    <p class="center" style="font-weight:700">Who made: ${esc(P[G.n].t)}?</p>
+    <div class="row"><button class="btn" style="background:#12263f" id="ba">🤖 AI helped</button><button class="btn gold" id="bm">🙋 I did it</button></div><div id="fb"></div>`);
+  prog(G.n,tot);
+  const ans=v=>{ const p=P[G.n], ok=v===p.ai;
+    if(ok){ beep("ok"); G.labels[G.n]=p.ai?"🤖 AI helped":"🙋 I did it"; G.n++; honestCard(); }
+    else { const dead=hurt(); el("fb").innerHTML=`<div class="fb no">❌ Not honest! ${p.ai?"AI made this part.":"You made this part yourself. Be proud!"} Look at your work diary and try again.</div>`; if(dead){ el("ba").disabled=el("bm").disabled=true; } } };
+  el("ba").onclick=()=>ans(true); el("bm").onclick=()=>ans(false);
+}
+function honestAsk(){ const L=CONFIG.islands[3], A=shuffle(L.answers.map((a,k)=>k));
+  frame(`${diary()}<div class="bigcard" style="font-size:21px;min-height:0;padding:14px"><span class="e">👩‍🏫</span>${esc(L.ask)}</div>
+    <div id="ch">${A.map(k=>`<button class="btn choice" data-k="${k}">${esc(L.answers[k].t)}</button>`).join("")}</div><div id="fb"></div>`);
+  prog(L.parts.length,L.parts.length+1);
+  el("ch").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const a=L.answers[+b.dataset.k];
+    if(a.ok){ b.classList.add("right"); beep("ok"); el("fb").innerHTML=`<div class="fb ok">✅ ${esc(a.why)}</div>`; later(winGame,1100); }
+    else { b.classList.add("wrong"); b.disabled=true; const dead=hurt(); el("fb").innerHTML=`<div class="fb no">❌ ${esc(a.why)}</div>`; if(dead) el("ch").querySelectorAll("button").forEach(x=>x.disabled=true); } });
+}
+
+/* ---------- game 5: zap the mean ideas ---------- */
+function gameWhack(){ const L=CONFIG.islands[4], need=5; let lastUnkind=false;
+  frame(`<div class="holes">${[0,1,2,3].map(k=>`<div class="hole" id="h${k}"></div>`).join("")}</div><p class="center muted" id="cnt">Zapped: 0 / ${need}</p>`);
+  const spawn=()=>{ if(G.hearts<=0||G.n>=need) return; const free=[0,1,2,3].filter(k=>el("h"+k)&&!el("h"+k).firstChild); if(!free.length) return;
+    const h=el("h"+free[Math.random()*free.length|0]); const unkind = lastUnkind ? Math.random()<0.45 : Math.random()<0.7; lastUnkind=unkind;
+    const list=unkind?L.unkind:L.kind, m=document.createElement("div"); m.className="mole"; m.textContent=list[Math.random()*list.length|0];
+    m.onclick=()=>{ if(m.dataset.used) return; m.dataset.used=1;
+      if(unkind){ G.n++; beep("ok"); m.classList.add("zap"); m.textContent="⚡ Zapped!"; el("cnt").textContent=`Zapped: ${G.n} / ${need}`; prog(G.n,need); if(G.n>=need) later(winGame,500); }
+      else { m.classList.add("oops"); m.textContent="💛 That one was kind!"; hurt(); }
+      later(()=>m.remove(),600); };
+    h.appendChild(m); later(()=>{ if(!m.dataset.used) m.remove(); },5200); };
+  spawn(); every(spawn,1700);
+}
+
+/* ---------- boss: Glitch's castle ---------- */
+function bossIntro(){ dialogue([{who:"glitch",text:"So you got all 5 chips. But can you beat ME? I will throw ideas at you!"},{who:"pixel",text:"Is the idea SMART or NOT SMART? Every right answer zaps Glitch!"}], startBoss, "Fight! ⚡"); }
+function startBoss(){ G={i:5,hearts:3,n:0,hp:6,list:shuffle(CONFIG.boss)}; bossCard(); }
+function bossCard(msg,gm){ const b=G.list[G.n%G.list.length];
+  show(`<div class="card"><div class="ghud"><span>👾 Glitch's Castle</span><span class="hearts" id="hearts">${hearts(G.hearts)}</span></div>
+    <div class="hp"><div style="width:${G.hp/6*100}%"></div></div>
+    <div class="boss"><div class="side">${pixelSVG(1,"happy",false)}</div><div class="mid">${msg||"⚡"}</div><div class="side ${gm==="hurt"?"shake":""}" id="gl">${glitchSVG(gm||"bad")}</div></div>
+    <p class="muted center" style="margin:0">Glitch says:</p>
+    <div class="bigcard">“${esc(b.t)}”</div>
+    <div class="row"><button class="btn ok" id="b1">👍 Smart</button><button class="btn no" id="b0">👎 Not smart</button></div></div>`);
+  const ans=v=>{ el("b1").disabled=el("b0").disabled=true; G.n++;
+    if(v===b.smart){ G.hp--; S.score+=25; beep("ok"); if(G.hp<=0) return later(bossWin,300); later(()=>bossCard("💥","hurt"),150); }
+    else { beep("no"); G.hearts--; if(G.hearts<=0) return later(()=>dialogue([{who:"glitch",text:"Ha! I win this time!"},{who:"pixel",text:"We can do it, {name}! Think about the 5 rules.",mood:"oops"}],startBoss,"Try again 🔁"),300);
+      later(()=>bossCard(b.smart?"That one was smart!":"That one was not smart!"),150); } };
+  el("b1").onclick=()=>ans(true); el("b0").onclick=()=>ans(false);
+}
+function bossWin(){ S.boss=true; S.score+=100; beep("win"); confetti(260);
+  show(`<div class="card center"><div class="hero"><div class="c">${pixelSVG(2,"happy",true)}</div><div class="g">${glitchSVG("nice")}</div></div>
+    <h2>You fixed Glitch! 🎉</h2>
+    <div class="talk glitch" style="text-align:left"><div class="say" style="min-height:0"><span class="nm">Glitch</span>I'm sorry! I will follow the 5 rules now. Can we be friends?</div></div>
+    <button class="btn" onclick="${S.mode==="test"?"startQuiz('post')":"go('result')"}">${S.mode==="test"?"One last quiz ▶":"Get my certificate 🏆"}</button></div>`);
+}
+
+/* ---------- certificate ---------- */
+function result(){ const n=CONFIG.quiz.length; beep("win"); confetti(200);
+  const ba=(S.mode==="test"&&S.pre!=null&&S.post!=null)?`<div class="tally"><div><small>Quiz before</small><b>${S.pre}/${n}</b></div><div><small>Quiz after</small><b>${S.post}/${n}</b></div><div><small>Change</small><b>${S.post-S.pre>=0?"+":""}${S.post-S.pre}</b></div></div><p class="muted">Saved to the class tally. No names.</p>`:"";
+  show(`<div class="cert"><img src="${LOGO}" alt="Fikr AI Learning Forum" class="certlogo"><div style="font-size:70px">🏆</div><div class="title">${esc(S.name)}</div>
+    <p style="font-size:22px;margin:4px 0">is now an <b>${esc(rank())}</b></p>
+    <div class="chips">${CONFIG.islands.map((L,i)=>`<div class="chip ${S.done.includes(i)?"on":""}">${L.emoji}</div>`).join("")}</div>
+    <p style="text-align:left;display:inline-block;margin:6px auto">${CONFIG.islands.map(L=>"✅ "+esc(L.rule.replace(/^Rule \d: /,""))).join("<br>")}</p>
+    <p>Total score: <b>⭐ ${S.score}</b></p>${ba}
+    <p class="muted" style="font-size:14px">Smart & Safe with AI · ${esc(CONFIG.school)} · ${esc(CONFIG.forum)}</p></div>
+    <div class="row">${S.mode==="test"?`<button class="btn ghost" onclick="go('teacherResults')">📊 Class results</button><button class="btn" onclick="go('name')">Next student ▶</button>`:`<button class="btn ghost" onclick="go('map')">🗺️ Map</button><button class="btn" onclick="S.mode='play';go('name')">🔁 New player</button>`}</div>`);
+}
+
+/* ---------- class test: plain quiz before and after ---------- */
+function startQuiz(kind){ Q={kind,i:0,score:0}; quizScreen(); }
+function quizScreen(){ const q=CONFIG.quiz[Q.i], tot=CONFIG.quiz.length;
+  show(`<div class="card"><h2>📝 ${Q.kind==="pre"?"Quick quiz before we start":"Quick quiz at the end"}</h2>
+    <p class="muted">Question ${Q.i+1} of ${tot}</p><div class="bar"><div style="width:${Q.i/tot*100}%"></div></div>
+    <div class="bigcard" style="font-size:21px">${esc(q.q)}</div>
+    <div id="ch">${q.a.map((t,k)=>`<button class="btn choice" data-k="${k}"><b>${"ABC"[k]}</b> ${esc(t)}</button>`).join("")}</div></div>`);
+  el("ch").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(+b.dataset.k===q.ok) Q.score++; beep("tap"); Q.i++;
+    if(Q.i<tot) return quizScreen();
+    if(Q.kind==="pre"){ S.pre=Q.score; go("learn"); } else { S.post=Q.score; recordTally(); go("result"); } });
+}
+function teacher(){
+  show(`<div class="card"><h2>🧑‍🏫 Class test mode</h2>
+    <p>For the ${esc(CONFIG.audience)} trial. Each student does: <b>quiz</b> → <b>video</b> → <b>game</b> → <b>same quiz again</b>. Only the two quiz scores are saved on this device. <b>No names.</b></p>
+    <p class="muted">Tip: show the video once on the board for the whole class. Then each student taps “Skip” on the video.</p>
+    <button class="btn" onclick="S.mode='test';go('name')">▶️ Start a student</button>
+    <button class="btn ghost" onclick="go('teacherResults')">📊 Class results</button></div>`);
+}
+function loadTally(){ try{ return JSON.parse(localStorage.getItem("ssai-tally")||"[]"); }catch(e){ return []; } }
+function recordTally(){ try{ const t=loadTally(); t.push({pre:S.pre,post:S.post}); localStorage.setItem("ssai-tally",JSON.stringify(t)); }catch(e){} }
+let confirmReset=false;
+function resetTally(b){ if(!confirmReset){ confirmReset=true; b.textContent="Tap again to delete"; return; } try{ localStorage.removeItem("ssai-tally"); }catch(e){} go("teacherResults"); }
+function teacherResults(){ confirmReset=false; const t=loadTally(), n=t.length, pm=CONFIG.passMark;
+  const preP=t.filter(x=>x.pre>=pm).length, postP=t.filter(x=>x.post>=pm).length, avg=k=>n?(t.reduce((s,x)=>s+x[k],0)/n).toFixed(1):"—";
+  show(`<div class="card"><h2>📊 Class results</h2><p class="muted">Pass = ${pm} or more out of ${CONFIG.quiz.length}. Saved on this device only. No names.</p>
+    <div class="tally"><div><small>Students</small><b>${n}</b></div><div><small>Passed before</small><b>${preP}</b></div><div><small>Passed after</small><b>${postP}</b></div></div>
+    <div class="tally"><div><small>Average before</small><b>${avg("pre")}</b></div><div><small>Average after</small><b>${avg("post")}</b></div><div><small>Pass rate after</small><b>${n?Math.round(postP/n*100)+"%":"—"}</b></div></div>
+    ${n?`<table><tr><th>#</th><th>Before</th><th>After</th></tr>${t.map((x,i)=>`<tr><td>${i+1}</td><td>${x.pre}</td><td>${x.post}</td></tr>`).join("")}</table>`:"<p>No students yet.</p>"}
+    <p class="muted" style="font-size:15px">Write these numbers on your paper sheet for the project card. ✍️</p>
+    <div class="row"><button class="btn ghost" onclick="go('teacher')">← Back</button><button class="btn ghost" onclick="resetTally(this)">🗑️ Reset tally</button></div></div>`);
+}
+
+/* ---------- about + AI log (the project card) ---------- */
+let SL=0, onSlides=false;
+function slides(){ const n=CONFIG.islands.length, t=loadTally(), pm=CONFIG.passMark;
+  const preP=t.filter(x=>x.pre>=pm).length, postP=t.filter(x=>x.post>=pm).length;
+  return [
+   {bg:"linear-gradient(135deg,#5b6cff,#8f6bff)",dark:true,html:`<div class="lchip"><img src="${LOGO}" alt="Fikr AI Learning Forum"></div><div class="s2"><div class="art">${pixelSVG(1,"happy",true)}</div><div><p class="kick">${esc(CONFIG.forum)}</p><h1>Smart & Safe with AI</h1><p class="lead">A video and a game that teach ${esc(CONFIG.audience)} how to use AI the right way.</p><p class="by">By ${esc(CONFIG.heroName)} · ${esc(CONFIG.grade)} · ${esc(CONFIG.school)}</p></div></div>`},
+   {bg:"#fff4ee",html:`<p class="kick">1 · The problem</p><h2>Why I made it</h2><p class="lead">${esc(CONFIG.whyIMadeIt)}</p><div class="emo">😕 📱 ✍️</div>`},
+   {bg:"#eef1ff",html:`<p class="kick">2 · My idea</p><h2>Learn first. Then play.</h2><div class="cols"><div class="box"><div class="emo">🎬</div><b>Part 1: AI Learning Phase</b><br>A short video. Pixel teaches the 5 rules in easy words.</div><div class="box"><div class="emo">🎮</div><b>Part 2: The game</b><br>5 islands, 5 mini-games, and a last fight with Glitch.</div></div>`},
+   {bg:"#ffffff",html:`<p class="kick">3 · What kids learn</p><h2>The five rules</h2><div class="rules">${CONFIG.islands.map((L,i)=>`<div class="rule" style="background:${L.color}"><span>${L.emoji}</span><b>${i+1}. ${esc(L.rule.replace(/^Rule \d: /,""))}</b></div>`).join("")}</div>`},
+   {bg:"#f3ecff",html:`<p class="kick">4 · The story</p><h2>Meet Pixel and Glitch</h2><div class="cols"><div class="box"><div class="art sm">${pixelSVG(1,"happy",false)}</div><b>Pixel</b><br>A friendly AI helper. Needs your help!</div><div class="box"><div class="art sm">${glitchSVG()}</div><b>Glitch</b><br>A sneaky bug. Stole Pixel's 5 Power Chips.</div></div><p class="lead" style="margin-top:10px">Win a chip on each island. Then fix Glitch.</p>`},
+   {bg:"#eafff6",html:`<p class="kick">5 · Why it matters</p><h2>🌍 ${esc(CONFIG.sdg)}</h2><p class="lead">${esc(CONFIG.sdgWhy)}</p><h3 style="margin-top:14px">🏫 ${esc(CONFIG.school)} values</h3>${CONFIG.values.map(v=>`<p class="val">“${esc(v.quote)}”<br><span>${esc(v.how)}</span></p>`).join("")}`},
+   {bg:"#fff8dc",html:`<p class="kick">6 · Responsible AI</p><h2>What AI did. What I did.</h2><div class="cols"><div class="box"><div class="emo">🤖</div><b>AI (${esc(CONFIG.aiTools)})</b><ul>${CONFIG.aiDid.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div class="box"><div class="emo">🙋</div><b>Me</b><ul>${CONFIG.iDid.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p><a href="#" onclick="go('log');return false;">See my full AI log →</a></p>`},
+   {bg:"#eef1ff",html:`<p class="kick">7 · Did it work?</p><h2>My class test</h2>${t.length?`<div class="tally big"><div><small>Students</small><b>${t.length}</b></div><div><small>Passed before</small><b>${preP}</b></div><div><small>Passed after</small><b>${postP}</b></div></div><p class="lead">Same 5 questions, before and after. Pass = ${pm} of ${CONFIG.quiz.length}. No names saved.</p>`:`<p class="lead">${esc(CONFIG.testNote)}</p><div class="emo">📝 → 🎬 → 🎮 → 📝</div>`}`},
+   {bg:"#fff4ee",html:`<p class="kick">8 · Lessons</p><h2>What I learned</h2><p class="lead">${esc(CONFIG.whatILearned)}</p><div class="emo">💡</div>`},
+   {bg:"linear-gradient(135deg,#17a877,#5b6cff)",dark:true,html:`<div class="s2"><div class="art">${pixelSVG(2,"happy",true)}</div><div><h1>Thank you!</h1><p class="lead">Any questions?</p><button class="btn gold" style="width:auto" onclick="S.mode='play';go('name')">🎮 Play the game</button></div></div>`}
+  ]; }
+function about(k){ const A=slides(); if(typeof k==="number") SL=k; SL=Math.max(0,Math.min(A.length-1,SL)); const sl=A[SL];
+  show(`<div class="deck" id="deck"><div class="slide ${sl.dark?"dark":""}" style="background:${sl.bg}">${sl.html}${SL? `<div class="slogo"><img src="${LOGO}" alt="Fikr AI Learning Forum"></div>`:""}</div>
+    <div class="dnav"><button class="btn small ghost" onclick="about(SL-1)" ${SL===0?"disabled":""} aria-label="Back">◀</button>
+    <span class="dots">${A.map((_,i)=>`<i class="${i===SL?"on":""}" onclick="about(${i})"></i>`).join("")}</span>
+    <button class="btn small ghost" onclick="fullDeck()" aria-label="Full screen">⛶</button>
+    <button class="btn small" onclick="about(SL+1)" ${SL===A.length-1?"disabled":""} aria-label="Next">▶</button></div></div>
+    <p class="center muted" style="font-size:14px">${SL+1} / ${A.length} · use ◀ ▶ or the arrow keys</p>`);
+  onSlides=true; document.querySelector("main").classList.add("wide"); }
+function fullDeck(){ try{ const d=document.documentElement; (document.fullscreenElement?document.exitFullscreen():d.requestFullscreen()).catch(()=>{}); }catch(e){} }
+addEventListener("keydown",e=>{ if(!onSlides) return; if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){ e.preventDefault(); about(SL+1); } if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); about(SL-1); } });
+function log(){
+  show(`<div class="card"><h2>📋 My AI log</h2><p class="muted">Every time AI helped me, I wrote it down.</p>
+    <div style="overflow-x:auto"><table><tr><th>Date</th><th>Tool</th><th>What I asked</th><th>What it gave me</th><th>What I changed</th><th>What I checked</th></tr>
+    ${CONFIG.aiLog.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.tool)}</td><td>${esc(r.asked)}</td><td>${esc(r.got)}</td><td>${esc(r.changed)}</td><td>${esc(r.checked)}</td></tr>`).join("")}</table></div>
+    <p><b>In short:</b> AI made the code, the characters and the video. The idea, the five rules, the words and the class test are mine.</p>
+    <button class="btn" onclick="go('about')">← Back to the presentation</button></div>`);
+}
+
+/* ---------- confetti ---------- */
+const cv=el("confetti"), cx=cv.getContext("2d"); let parts=[];
+function size(){ cv.width=innerWidth; cv.height=innerHeight; } size(); addEventListener("resize",size);
+function confetti(n){ const cols=["#5b6cff","#ff7a59","#22c58b","#ffc233","#b96bff"];
+  for(let i=0;i<n;i++) parts.push({x:cv.width/2+(Math.random()-.5)*200,y:cv.height*.35,vx:(Math.random()-.5)*12,vy:-Math.random()*12-4,r:Math.random()*6+4,c:cols[i%5],a:Math.random()*6,s:(Math.random()-.5)*.3,life:90+Math.random()*40});
+  if(!confetti.on){ confetti.on=true; requestAnimationFrame(tick); } }
+function tick(){ cx.clearRect(0,0,cv.width,cv.height); parts=parts.filter(p=>p.life>0);
+  for(const p of parts){ p.vy+=.35; p.x+=p.vx; p.y+=p.vy; p.a+=p.s; p.life--; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.a); cx.fillStyle=p.c; cx.globalAlpha=Math.min(1,p.life/30); cx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); cx.restore(); }
+  if(parts.length) requestAnimationFrame(tick); else confetti.on=false; }
+
+/* ---------- routing ---------- */
+function route(){ const h=(location.hash||"").slice(1); if(["about","log","teacher"].includes(h)) go(h); else home(); }
+addEventListener("hashchange",route); route();
+</script>
+</body>
+</html>
